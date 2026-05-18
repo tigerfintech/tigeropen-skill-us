@@ -1,0 +1,8 @@
+{
+  "name": "tigeropen",
+  "description": "TradeUP OpenAPI Python & Java SDK skills for AI coding tools — US market (stocks & options). Covers market data, trading, options, real-time push, CLI, and MCP server integration.",
+  "version": "0.1.0",
+  "author": {
+    "name": "tigerbrokers"
+  }
+}
