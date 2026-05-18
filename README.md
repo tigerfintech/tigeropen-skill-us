@@ -174,7 +174,7 @@ tigeropen-skill-us/
 
 ## Documentation Links
 
-- TradeUP OpenAPI docs: <https://tradeupopenapi.readme.io/>
+- TradeUP OpenAPI docs: <https://docs.tradeup.com/>
 - Developer Platform: <https://developer.tradeup.com/>
 - Python SDK GitHub: <https://github.com/tigerfintech/openapi-python-sdk>
 - Java SDK GitHub: <https://github.com/tigerbrokers/openapi-java-sdk>
