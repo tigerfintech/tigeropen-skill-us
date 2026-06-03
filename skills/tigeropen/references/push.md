@@ -204,22 +204,24 @@ push_client.unsubscribe_quote(['AAPL  250829C00150000'])
 ### Depth Quotes
 
 ```python
-push_client.subscribe_quote_depth(['AAPL'])  # requires L2 permission
-push_client.unsubscribe_quote_depth(['AAPL'])
+push_client.subscribe_depth_quote(['AAPL'])  # requires L2 permission
+push_client.unsubscribe_depth_quote(['AAPL'])
 ```
 
 ### Trade Ticks
 
 ```python
-push_client.subscribe_trade_tick(['AAPL'])
-push_client.unsubscribe_trade_tick(['AAPL'])
+push_client.subscribe_tick(['AAPL'])
+push_client.unsubscribe_tick(['AAPL'])
 ```
 
 ### Full Trade Tick (with history)
 
 ```python
-push_client.use_full_tick = True             # set before connect
-push_client.subscribe_full_trade_tick(['AAPL'])
+# ⚠️ No subscribe_full_trade_tick() method — enable via flag + subscribe_quote
+push_client.use_full_tick = True             # must be set before connect()
+# Then use the normal quote subscription; full ticks arrive on full_tick_changed
+push_client.subscribe_quote(['AAPL'])
 # Pushes arrive on push_client.full_tick_changed
 ```
 

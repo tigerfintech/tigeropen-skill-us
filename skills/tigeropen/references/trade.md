@@ -18,10 +18,12 @@
 
 ### Live Order Workflow
 
+Every step below is **mandatory** — skip any step and do NOT place the order:
+
 1. **Verify account**: call `get_managed_accounts()` and pick a non-`PAPER` account.
-2. **Confirm with user**: print symbol, action, quantity, price, account, and `outside_rth` flag, and require an explicit confirmation step.
-3. **Optional: dry run**: build the order locally, print all fields, and ask the user to approve before submission.
-4. **Submit**: call `place_order(order)`. Returning successfully means *submitted*, not *filled*.
+2. **Preview order**: call `preview_order(order)` and show the estimated commission and margin impact to the user.
+3. **Wait for explicit user confirmation**: display order details in a table (symbol, action, quantity, price, account, `outside_rth`, estimated commission), then **stop and wait**. Do **NOT** call `place_order()` until the user explicitly replies to confirm (e.g. "yes", "confirm", "go ahead").
+4. **Submit**: call `place_order(order)` only after user confirms. Returning successfully means *submitted*, not *filled*.
 5. **Confirm fill**: poll `get_order(id=...)` or subscribe via [push.md](push.md) until the status is `Filled` (or terminal: `Cancelled` / `Inactive` / `Rejected` / `Expired`).
 
 ### Sensitive Data Handling
@@ -171,6 +173,34 @@ trade_client.place_order(order)
 ```
 
 Fractional shares are **Live accounts only**. Paper Trading does not support fractional. The SDK populates `quantity_scale` automatically when you use `market_order_by_amount`.
+
+### ⚠️ Selling Fractional Share Positions
+
+**Never pass a fractional `qty` (e.g. `0.82379`) directly to `market_order(quantity=...)` or `limit_order(quantity=...)`.** The `quantity` parameter is treated as an integer — a float like `0.82379` is truncated to `0` (or the decimal digits are misread as a whole number, producing `82379`), causing the order to fail or submit the wrong size.
+
+**Fractional positions only support market orders** — `limit_order_by_amount` is rejected by the API for fractional share positions.
+
+```python
+# Get fractional position
+positions = trade_client.get_positions(account=cfg.account, symbol='DVN', sec_type='STK')
+pos = positions[0]
+salable = pos.salable_qty  # e.g. 0.82379 — this is already the share count, NOT an internal raw int
+
+# ❌ Wrong: float truncated to 0 (or misread as 82379)
+# order = market_order(account=..., contract=..., action='SELL', quantity=salable)
+
+# ✅ Correct: set quantity_scale so SDK knows the decimal places
+order = market_order(account=cfg.account, contract=contract, action='SELL', quantity=salable)
+order.quantity_scale = len(str(salable).rstrip('0').split('.')[-1])  # e.g. 5 for 0.82379
+trade_client.place_order(order)
+
+# ✅ Alternative: sell by market value (useful when exact share count is uncertain)
+order = market_order_by_amount(
+    account=cfg.account, contract=contract,
+    action='SELL', amount=pos.market_value,
+)
+trade_client.place_order(order)
+```
 
 ### Stop Order (`STP`)
 
@@ -465,8 +495,9 @@ for p in positions:
 ### `get_segment_fund_available` — Transferable Funds
 
 ```python
+# ⚠️ No account or to_segment parameter — only from_segment and currency
 items = trade_client.get_segment_fund_available(
-    account=client_config.account,
+    from_segment='SEC',    # optional: filter by source segment
     currency='USD',
 )
 # Each item: from_segment, to_segment, currency, amount
@@ -477,14 +508,11 @@ Tells you how much cash can be moved between segments (e.g. Securities ↔ Cash)
 ### `get_estimate_tradable_quantity`
 
 ```python
-est = trade_client.get_estimate_tradable_quantity(
-    account=client_config.account,
-    contract=contract,
-    action='BUY',
-    order_type='LMT',
-    limit_price=150.0,
-)
-# est.max_quantity — maximum buyable / sellable for the given order constraints
+# ⚠️ Accepts a pre-built order object, NOT keyword args for symbol/action/price
+order = limit_order(account=cfg.account, contract=contract,
+                    action='BUY', quantity=1, limit_price=150.0)
+est = trade_client.get_estimate_tradable_quantity(order)
+# est.tradable_quantity, est.financing_quantity, est.position_quantity
 ```
 
 Use this before placing an order to size correctly without exceeding buying power.
@@ -492,25 +520,22 @@ Use this before placing an order to size correctly without exceeding buying powe
 ### `get_funding_history`
 
 ```python
-history = trade_client.get_funding_history(
-    account=client_config.account,
-    currency='USD',
-    start_time='2025-01-01',
-    end_time='2025-06-30',
-    page=1, page_size=50,
-)
+# ⚠️ Only accepts seg_type — no account/currency/start_time/end_time/page params
+history = trade_client.get_funding_history(seg_type='SEC')  # SEC / FUT / ALL
 # Returns funding events: deposits, withdrawals, transfers
 ```
 
 ### `get_fund_details`
 
 ```python
+# Use this for filtered history with date range and currency
 details = trade_client.get_fund_details(
+    seg_types=['SEC'],          # required, list of segment types
     account=client_config.account,
     currency='USD',
-    start_time='2025-01-01',
-    end_time='2025-06-30',
-    page=1, page_size=100,
+    start_date='2025-01-01',   # note: start_date / end_date, NOT start_time/end_time
+    end_date='2025-06-30',
+    limit=100,
 )
 # Returns detailed cash-flow rows (commissions, dividends, interest, transfers, etc.)
 ```

@@ -25,7 +25,7 @@ metadata:
 
 > Complete AI skill set for the TradeUP OpenAPI Python SDK, scoped to U.S. stocks and options.
 
-> **Safety Warning**: Trading involves real money. Default to the **Paper Trading** account when generating trading code unless the user explicitly requests live trading. Always print order details and require explicit confirmation before placing live orders. Never log or echo private-key fields.
+> **Safety Warning**: Trading involves real money. Default to the **Paper Trading** account unless the user explicitly requests live trading. Before any live `place_order()` call: 1) call `preview_order()` and show estimated commission, 2) display order details in a table (symbol, action, quantity, price, account), 3) **stop and wait for explicit user confirmation** — never auto-submit. Never log or echo private-key fields.
 
 - Docs: <https://docs.tradeup.com/>
 - Developer Platform: <https://developer.tradeup.com/>

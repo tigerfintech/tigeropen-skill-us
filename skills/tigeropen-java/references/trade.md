@@ -16,9 +16,11 @@
 
 ### Live Order Workflow
 
+Every step is **mandatory** — skip any and do NOT place the order:
+
 1. **Verify account**: call the accounts endpoint and pick a non-`PAPER` account.
-2. **Confirm with user**: print symbol, action, quantity, price, account, and `outsideRth` flag, and require explicit confirmation.
-3. **Optional preview**: `PreviewOrderRequest` returns commission and margin estimates.
+2. **Preview order**: call `PreviewOrderRequest` and show the estimated commission and margin impact to the user.
+3. **Wait for explicit user confirmation**: display order details in a table (symbol, action, quantity, price, account, `outsideRth`, estimated commission), then **stop and wait**. Do **NOT** call `PlaceOrderRequest` until the user explicitly replies to confirm (e.g. "yes", "confirm", "go ahead").
 4. **Submit**: `client.execute(PlaceOrderRequest...)`. A successful response means *submitted*, not *filled*.
 5. **Confirm fill**: poll `OrderRequest.newGetOrderRequest(...)` or subscribe to order push (see [push.md](push.md)) until terminal state.
 

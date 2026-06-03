@@ -215,7 +215,9 @@ for s in status:
 # 4. Real-time quotes (returns a pandas DataFrame)
 briefs = quote_client.get_stock_briefs(['AAPL', 'TSLA'])
 for _, b in briefs.iterrows():
-    print(f"{b['symbol']}: price={b['latest_price']}, change={b['change_percentage']}%")
+    # No change_percentage column — compute from pre_close
+    pct = (b['latest_price'] - b['pre_close']) / b['pre_close'] * 100 if b['pre_close'] else 0
+    print(f"{b['symbol']}: price={b['latest_price']}, change={pct:.2f}%")
 
 # 5. Daily K-lines
 bars = quote_client.get_bars(['AAPL'], period=BarPeriod.DAY, limit=30)
@@ -372,7 +374,7 @@ Per-currency segment within a `PortfolioAccount.segment.currency_assets`.
 | Attribute | Description |
 |-----------|-------------|
 | `contract` | `Contract` object |
-| `quantity` (`qty`) | Position quantity |
+| `quantity` | Position quantity (use `p.quantity`; there is no `p.qty` attribute) |
 | `average_cost` | Average cost basis |
 | `market_price` | Current market price |
 | `market_value` | Market value |
@@ -429,7 +431,9 @@ Per-currency segment within a `PortfolioAccount.segment.currency_assets`.
 
 ### QuoteData (returned by `get_stock_briefs`)
 
-Returned as a `pandas.DataFrame`. Common columns: `symbol`, `latest_price`, `pre_close`, `open`, `high`, `low`, `volume`, `amount`, `change`, `change_percentage`, `latest_time`, `bid_price`, `bid_size`, `ask_price`, `ask_size`, `halted`.
+Returned as a `pandas.DataFrame`. Columns: `symbol`, `latest_price`, `pre_close`, `open`, `high`, `low`, `close`, `volume`, `latest_time`, `ask_price`, `ask_size`, `bid_price`, `bid_size`, `status`, `adj_pre_close`, `hour_trading_tag`, `hour_trading_latest_price`, `hour_trading_pre_close`, `hour_trading_volume`, `hour_trading_latest_time`, `hour_trading_timestamp`.
+
+> ⚠️ There is **no** `change_percentage`, `change`, `amount`, or `halted` column. Compute change % manually: `(latest_price - pre_close) / pre_close * 100`.
 
 ## Quote Permissions
 
