@@ -1,6 +1,6 @@
 # Risk Disclosure and Disclaimer
 
-This disclaimer applies to the skill plugin ("the Tool") developed for the TradeUP OpenAPI, which provides technical assistance for OpenAPI integration within AI coding assistants. **By using the Tool, you acknowledge that you have read, understood, and agreed to all terms herein.**
+This disclaimer applies to the skill plugin ("the Tool") developed for the TradeUP OpenAPI, which provides technical assistance for OpenAPI integration within AI coding assistants (“AI Agents”). The Tool is developed and maintained by TradeUP Inc., a technology affiliate of TradeUP Securities, Inc. TradeUP Inc. provides technical development and support services only and is not a registered broker-dealer, investment adviser, or futures commission merchant. Brokerage services, securities execution, custody, and related regulated activities are provided solely by TradeUP Securities, Inc., subject to its account agreements, disclosures, and applicable laws and regulations. As used in this disclaimer, references to “TradeUP,” “we,” or “our” refer to TradeUP Inc. and/or TradeUP Securities, Inc., as applicable based on the relevant service, activity, or obligation described herein. **By accessing or using the Tool, you acknowledge that you have read, understood, and agreed to all terms herein and all applicable agreements, disclosures, and policies governing your TradeUP account and use of the TradeUP OpenAPI.**
 
 ---
 
@@ -9,40 +9,51 @@ This disclaimer applies to the skill plugin ("the Tool") developed for the Trade
 ### 1.1 Investment Risk
 
 The Tool does not constitute investment advice or a recommendation of any financial product. Financial markets — including U.S. equities and options — are inherently uncertain, and past performance is not indicative of future results. You are solely responsible for your investment decisions and bear all associated risks.
+Options trading involves significant risk and is not suitable for all investors. Before trading options, please review the [Options Disclosure Document](https://www.theocc.com/company-information/documents-and-archives/options-disclosure-document) ("Characteristics and Risks of Standardized Options") and ensure your account has the appropriate options approval level.
+All trading through the OpenAPI is self-directed. Neither TradeUP Inc. nor TradeUP Securities, Inc. monitors, evaluates, recommends, or approves trading strategies generated through any AI Agent or automation workflow. No fiduciary, advisory, discretionary, or investment management relationship is created through use of the Tool or OpenAPI.
 
-Options trading involves significant risk and is not suitable for all investors. Before trading options, please review the Options Disclosure Document ("Characteristics and Risks of Standardized Options") and ensure your account has the appropriate options approval level.
+### 1.2 AI Interpretation and Output Risks
 
-### 1.2 AI Output Risk
+AI-generated content — including code, automation scripts, order parameters, and other outputs — may contain errors, omissions, or inaccuracies. Natural language instructions are subject to misinterpretation by AI Agents; an AI Agent may misunderstand your intent and generate incorrect or unintended orders. **You must independently review and validate all AI output before executing any trade.** We make no warranty regarding the accuracy, completeness, or suitability of any AI-generated content.
+Automated trading workflows may generate unintended, excessive, duplicate, or erroneous orders due to coding defects, AI output errors, malformed API requests, connectivity disruptions, stale market data, synchronization failures, or logic flaws. You are solely responsible for implementing appropriate supervision, testing, position limits, and kill-switch controls for any automated strategy.
 
-AI-generated content — including code, strategies, and trading instructions — may contain errors, omissions, or inaccuracies. **You must independently review and validate all AI output before executing any trade.** We make no warranty regarding the accuracy, completeness, or suitability of any AI-generated content.
+### 1.3 Market Data, Technical and Latency Risks
 
-### 1.3 Technical and Latency Risk
-
+Market data made available through the OpenAPI may be delayed, incomplete, unavailable, or subject to third-party licensing restrictions. We do not guarantee the accuracy, timeliness, or completeness of market data.
 Market data and order execution may experience delays due to network conditions, API rate limits, and AI model response times. The Tool is not suitable for latency-sensitive or ultra-high-frequency trading strategies.
+Submission of an order through the OpenAPI does not guarantee receipt, acceptance, routing, execution, cancellation, or modification of the order.
 
-### 1.4 Paper vs Live Trading
+### 1.4 Paper Trading vs Live Trading
 
-The TradeUP OpenAPI supports both Paper Trading and Live accounts. **Always validate strategies against the Paper Trading account before deploying to a Live account.** Confirm the `account` field and `env` setting in your configuration before each session.
+The TradeUP OpenAPI supports both Paper Trading and Live accounts. **Always validate strategies against the Paper Trading account before deploying to a Live account.** Verify that your configuration is set to the intended account type (Paper or Live) and confirm the account field and env setting in your configuration before each session.
 
 ---
 
-## II. Disclaimer of Liability
+## II. Operational Terms and Disclaimers of Liability
 
 ### 2.1 AI Agents Are Independent Third Parties
 
 We do not provide, designate, recommend, or endorse any AI Agent. Any AI Agent you use is either a third-party product or a tool you have deployed yourself. All risks and losses arising from strategies, code, or orders generated by your chosen AI Agent are your sole responsibility. We bear no liability for such outcomes.
 
-### 2.2 Account and Credential Security
+### 2.2 Third Party Dependency
 
-You are responsible for safeguarding your API keys and trading credentials. **Do not provide your private key, `secret_key`, or `tiger_openapi_config.properties` file to any AI Agent for automated reading.** Keep credentials in a local secure path; never commit them to source control. We bear no liability for losses resulting from credential exposure, account compromise, or an insecure local environment.
+The Tool may interact with or rely upon third-party software, SDKs, cloud services, open-source components, or AI systems that are not controlled by TradeUP. TradeUP is not responsible for the availability, security, functionality, or performance of such third-party services.
 
-### 2.3 Provided "As Is"
+### 2.3 Account and Credential Security
 
-The Tool is provided on an "as is" basis without warranties of any kind, express or implied, including merchantability, fitness for a particular purpose, or non-infringement. We shall not be liable for any direct or indirect losses arising from the use of or inability to use the Tool.
+You are responsible for safeguarding your API keys and trading credentials. **Do not provide your private key, secret_key, API credentials or configuration files file with any AI Agent for automated reading.** You must not upload, transmit, expose, or permit any AI Agent, third-party platform, repository, or external service to access your API credentials, secret keys, authentication tokens, or local configuration files (including tiger_openapi_config.properties). Credentials should be stored only in a secure local path using appropriate encryption and access controls; never commit them to source control. We bear no liability for losses resulting from credential exposure, account compromise, or an insecure local environment.
 
-### 2.4 Regulatory Compliance
+### 2.4 "As Is" Disclaimers
 
-You are responsible for complying with all applicable laws and regulations, including U.S. securities laws (SEC, FINRA), tax requirements, and the terms of service of TradeUP. The Tool does not assess or enforce regulatory compliance on your behalf.
+The Tool is provided on an "as is" and “as available” basis without warranties of any kind, express or implied, including but not limited to warranties of merchantability, fitness for a particular purpose, non-infringement, accuracy, availability, uninterrupted operation, or error-free performance. We shall not be liable for any direct or indirect losses, or incidental, consequential, or punitive damages arising from the use of or inability to use the Tool.
+
+### 2.5 Regulatory Compliance
+
+You are responsible for complying with all applicable laws and regulations, including U.S. securities laws (SEC, FINRA), tax requirements, and the term of service of TradeUP. All transactions executed through the Tool remain subject to TradeUP's account agreement and applicable laws and regulations. Use of the Tool does not alter any terms of your brokerage relationship with TradeUP Securities. The Tool does not assess or enforce regulatory compliance on your behalf.
+
+### 2.6 Data Privacy
+
+Your use of the Tool may involve the transmission of trading activity data and API usage information. The collection, use, and protection of such data is governed by our Privacy Policy. By using the Tool, you consent to the data practices described therein.
 
 ---
 
@@ -50,8 +61,22 @@ You are responsible for complying with all applicable laws and regulations, incl
 
 ### 3.1 Amendments
 
-We reserve the right to amend this disclaimer at any time. Revised terms take effect upon publication. We recommend reviewing this disclaimer periodically.
+We reserve the right to amend this disclaimer at any time. Revised terms take effect upon publication. We recommend reviewing this disclaimer periodically. Your continued use of the Tool following publication of revised terms constitutes acceptance of those terms.
 
-### 3.2 Contact
+### 3.2 Relationship with Other Agreements
+
+This disclaimer supplements and forms part of the terms governing your use of the TradeUP OpenAPI and related brokerage services. Your use of the Tool remains subject to the applicable customer account agreement, OpenAPI documentation and policies, options disclosures, and all other applicable agreements and disclosures provided by TradeUP Securities, Inc. and/or TradeUP Inc.
+In the event of any conflict between this disclaimer and the TradeUP Securities customer account agreement or applicable regulatory disclosures, the TradeUP Securities customer account agreement and applicable regulatory disclosures shall control.
+For the avoidance of doubt, any arbitration provisions, limitations of liability, dispute resolution procedures, and other protective provisions contained in the applicable customer account agreement shall apply to disputes relating to the Tool and TradeUP OpenAPI.
+
+### 3.3 Reservation of Rights and Suspension
+
+We reserve the right to limit, suspend, terminate, or restrict OpenAPI access at any time for risk management, security, operational, compliance, or regulatory purposes.
+
+### 3.4 Severability
+
+If any provision of this disclaimer is determined to be invalid or unenforceable, the remaining provisions shall remain in full force and effect.
+
+### 3.5 Contact
 
 For questions about the TradeUP OpenAPI, contact: service@tradeup.com
