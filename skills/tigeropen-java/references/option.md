@@ -36,12 +36,12 @@ For **index options** other than IWM/SPY/QQQ, only **Friday-expiring** contracts
 ## Get Option Expirations
 
 ```java
-import com.tigerbrokers.stock.openapi.client.https.request.quote.OptionExpirationQueryRequest;
-import com.tigerbrokers.stock.openapi.client.https.response.quote.OptionExpirationQueryResponse;
+import com.tigerbrokers.stock.openapi.client.https.request.option.OptionExpirationQueryRequest;
+import com.tigerbrokers.stock.openapi.client.https.response.option.OptionExpirationResponse;
 import java.util.Arrays;
 
-OptionExpirationQueryResponse exps = client.execute(
-    OptionExpirationQueryRequest.newRequest(Arrays.asList("AAPL"), "US"));
+OptionExpirationResponse exps = client.execute(
+    new OptionExpirationQueryRequest(Arrays.asList("AAPL"), Market.US));
 
 // Each item: { symbol, optionSymbol, date (YYYY-MM-DD), timestamp (ms),
 //              periodTag ("m"=monthly, "w"=weekly) }
@@ -52,19 +52,14 @@ OptionExpirationQueryResponse exps = client.execute(
 ## Get Option Briefs (Real-time)
 
 ```java
-import com.tigerbrokers.stock.openapi.client.https.request.quote.OptionBriefQueryRequest;
-import com.tigerbrokers.stock.openapi.client.https.response.quote.OptionBriefQueryResponse;
-import com.tigerbrokers.stock.openapi.client.struct.OptionRealTimeQuoteGroup;
+import com.tigerbrokers.stock.openapi.client.https.request.option.OptionBriefQueryRequest;
+import com.tigerbrokers.stock.openapi.client.https.response.option.OptionBriefResponse;
+import com.tigerbrokers.stock.openapi.client.https.domain.option.item.OptionRealTimeQuoteGroup;
 
-OptionBriefQueryResponse briefs = client.execute(
-    OptionBriefQueryRequest.newRequest(
-        Arrays.asList(OptionRealTimeQuoteGroup.builder()
-            .symbol("AAPL")
-            .expiry("2025-08-29")
-            .strike("150.0")
-            .right("CALL")
-            .build())
-    ));
+// OptionBriefQueryRequest.of takes OptionCommonModel(symbol, right, strike, Long expiry)
+OptionBriefResponse briefs = client.execute(
+    OptionBriefQueryRequest.of(
+        new OptionCommonModel("AAPL", "CALL", "150.0", 1787356800000L)));
 ```
 
 Returned fields per identifier:
@@ -92,38 +87,34 @@ Returned fields per identifier:
 ## Get Option Chain
 
 ```java
-import com.tigerbrokers.stock.openapi.client.https.request.quote.OptionChainQueryRequest;
-import com.tigerbrokers.stock.openapi.client.https.response.quote.OptionChainQueryResponse;
-import com.tigerbrokers.stock.openapi.client.struct.OptionChainFilter;
-import com.tigerbrokers.stock.openapi.client.struct.OptionChainModel;
+import com.tigerbrokers.stock.openapi.client.https.request.option.OptionChainQueryRequest;
+import com.tigerbrokers.stock.openapi.client.https.response.option.OptionChainResponse;
+import com.tigerbrokers.stock.openapi.client.https.domain.option.model.OptionChainFilterModel;
+import com.tigerbrokers.stock.openapi.client.https.domain.option.model.OptionChainModel;
 
-// Plain chain
-OptionChainQueryResponse chain = client.execute(
-    OptionChainQueryRequest.newRequest(Arrays.asList(
-        OptionChainModel.builder()
-            .symbol("AAPL")
-            .expiry("2025-08-29")
-            .build())
-    ));
+// Plain chain — OptionChainModel(symbol, expiry, timeZoneId); no builder() exists
+OptionChainResponse chain = client.execute(
+    OptionChainQueryRequest.of(
+        new OptionChainModel("AAPL", "2026-08-21", TimeZoneId.NewYork)));
 
-// With filter and Greeks
-OptionChainFilter filter = OptionChainFilter.builder()
-    .impliedVolatilityMin(0.3)
-    .deltaMin(0.2)
-    .openInterestMin(100)
+// With filter and Greeks — OptionChainFilterModel uses fluent range setters
+OptionChainFilterModel filter = new OptionChainFilterModel()
     .inTheMoney(true)
-    .build();
+    .impliedVolatility(0.15, 0.83)
+    .openInterest(100, 50000)
+    .greeks(new OptionChainFilterModel.Greeks()
+        .delta(0.2, 0.8));
 
-OptionChainQueryResponse chainGreeks = client.execute(
-    OptionChainQueryRequest.newRequest(
-        Arrays.asList(OptionChainModel.builder()
-            .symbol("AAPL").expiry("2025-08-29").build()),
-        filter, true /* returnGreekValue */, "US"
-    )
-);
+// Filtering + Greeks go through OptionChainQueryV3Request.of(basic, filter, market)
+OptionChainQueryV3Request chainRequest = OptionChainQueryV3Request.of(
+        new OptionChainModel("AAPL", "2026-08-21", TimeZoneId.NewYork),
+        filter, Market.US);
+OptionChainResponse chainGreeks = client.execute(chainRequest);
 ```
 
-`OptionChainFilter` fields: `impliedVolatilityMin/Max`, `deltaMin/Max`, `gammaMin/Max`, `thetaMin/Max`, `vegaMin/Max`, `rhoMin/Max`, `openInterestMin/Max`, `volumeMin/Max`, `inTheMoney`.
+`OptionChainFilterModel` uses **range methods**, not flat Min/Max fields:
+`inTheMoney(boolean)`, `impliedVolatility(min, max)`, `openInterest(min, max)`,
+and `greeks(new OptionChainFilterModel.Greeks().delta(min, max).gamma(...).vega(...).theta(...).rho(...))`.
 
 When `returnGreekValue=true`, each row includes `impliedVol`, `delta`, `gamma`, `theta`, `vega`, `rho`.
 
@@ -132,13 +123,14 @@ When `returnGreekValue=true`, each row includes `impliedVol`, `delta`, `gamma`, 
 ## Get Option Depth
 
 ```java
-import com.tigerbrokers.stock.openapi.client.https.request.quote.OptionDepthQuoteRequest;
-import com.tigerbrokers.stock.openapi.client.https.response.quote.OptionDepthQuoteResponse;
+import com.tigerbrokers.stock.openapi.client.https.request.option.OptionDepthQueryRequest;
+import com.tigerbrokers.stock.openapi.client.https.response.option.OptionDepthResponse;
 
-OptionDepthQuoteResponse depth = client.execute(
-    OptionDepthQuoteRequest.newRequest(
-        Arrays.asList("AAPL  250829C00150000"), "US")
-);
+// Takes List<OptionCommonModel> + Market, not identifier strings
+OptionDepthResponse depth = client.execute(
+    new OptionDepthQueryRequest(
+        Arrays.asList(new OptionCommonModel("AAPL", "CALL", "150.0", 1787356800000L)),
+        Market.US));
 ```
 
 Each entry has `asks` / `bids` arrays of `{ price, size, exchange }`. Exchange examples: `CBOE`, `NASDAQ`, `BOX`, `MIAX`, `PHLX`, `ISE`.
@@ -148,14 +140,12 @@ Each entry has `asks` / `bids` arrays of `{ price, size, exchange }`. Exchange e
 ## Get Option Trade Ticks
 
 ```java
-import com.tigerbrokers.stock.openapi.client.https.request.quote.OptionTradeTickRequest;
-import com.tigerbrokers.stock.openapi.client.https.response.quote.OptionTradeTickResponse;
+import com.tigerbrokers.stock.openapi.client.https.request.option.OptionTradeTickQueryRequest;
+import com.tigerbrokers.stock.openapi.client.https.response.option.OptionTradeTickResponse;
 
 OptionTradeTickResponse ticks = client.execute(
-    OptionTradeTickRequest.newRequest(
-        Arrays.asList("AAPL  250829C00150000")
-    )
-);
+    OptionTradeTickQueryRequest.of(
+        new OptionCommonModel("AAPL", "CALL", "150.0", 1787356800000L)));
 ```
 
 Each tick: `identifier`, `symbol`, `time`, `price`, `volume`, `exchange`, `direction`.
@@ -165,18 +155,13 @@ Each tick: `identifier`, `symbol`, `time`, `price`, `volume`, `exchange`, `direc
 ## Get Option K-line
 
 ```java
-import com.tigerbrokers.stock.openapi.client.https.request.quote.OptionKlineQueryRequest;
-import com.tigerbrokers.stock.openapi.client.https.response.quote.OptionKlineQueryResponse;
+import com.tigerbrokers.stock.openapi.client.https.request.option.OptionKlineQueryRequest;
+import com.tigerbrokers.stock.openapi.client.https.response.option.OptionKlineResponse;
 import com.tigerbrokers.stock.openapi.client.struct.enums.KType;
 
-OptionKlineQueryResponse bars = client.execute(
-    OptionKlineQueryRequest.newRequest(
-        Arrays.asList("AAPL  250829C00150000"),
-        KType.day,
-        "2025-06-01",
-        "2025-06-30"
-    )
-);
+// OptionKlineModel is built from the OCC identifier
+OptionKlineModel klineModel = new OptionKlineModel("AAPL  260821C00150000");
+OptionKlineResponse bars = client.execute(OptionKlineQueryRequest.of(klineModel));
 ```
 
 Supported `KType`: `day`, `min1`, `min5`, `min30`, `min60`.
@@ -191,6 +176,8 @@ The Java SDK includes a local Greeks calculator that replicates the server-side 
 
 ```java
 import com.tigerbrokers.stock.openapi.client.util.OptionCalcUtils;
+import com.tigerbrokers.stock.openapi.client.struct.enums.Right;
+import java.time.LocalDate;
 import com.tigerbrokers.stock.openapi.client.struct.OptionFundamentals;
 
 // Inputs:
@@ -207,15 +194,18 @@ double riskFreeRate    = 0.05;
 double volatility      = 0.30;
 boolean isCall         = true;
 
-OptionFundamentals greeks = OptionCalcUtils.calcOptionFundamentals(
-    underlyingPrice, strike, timeToExpiry,
-    riskFreeRate, volatility, isCall
-);
+// Real signature: calcOptionIndex(Right optionType, double underlying, double strike,
+//   double riskFreeRate, double dividendRate, double impliedVolatility,
+//   LocalDate settlementDate, LocalDate expirationDate)
+OptionFundamentals greeks = OptionCalcUtils.calcOptionIndex(
+    Right.CALL, underlyingPrice, strike, riskFreeRate,
+    0.0 /* dividendRate */, volatility,
+    LocalDate.parse("2026-07-22"), LocalDate.parse("2026-08-21"));
 
 System.out.printf(
     "Delta=%.4f, Gamma=%.4f, Theta=%.4f, Vega=%.4f, Rho=%.4f, Price=%.4f%n",
     greeks.getDelta(), greeks.getGamma(), greeks.getTheta(),
-    greeks.getVega(), greeks.getRho(), greeks.getOptionPrice()
+    greeks.getVega(), greeks.getRho(), greeks.getPredictedValue()
 );
 ```
 
@@ -234,11 +224,13 @@ Use this together with `OptionBriefQueryRequest` (which returns `volatility` and
 ```java
 import com.tigerbrokers.stock.openapi.client.config.ClientConfig;
 import com.tigerbrokers.stock.openapi.client.https.client.TigerHttpClient;
-import com.tigerbrokers.stock.openapi.client.https.request.quote.OptionChainQueryRequest;
-import com.tigerbrokers.stock.openapi.client.https.response.quote.OptionChainQueryResponse;
-import com.tigerbrokers.stock.openapi.client.struct.OptionChainFilter;
-import com.tigerbrokers.stock.openapi.client.struct.OptionChainModel;
+import com.tigerbrokers.stock.openapi.client.https.request.option.OptionChainQueryRequest;
+import com.tigerbrokers.stock.openapi.client.https.response.option.OptionChainResponse;
+import com.tigerbrokers.stock.openapi.client.https.domain.option.model.OptionChainFilterModel;
+import com.tigerbrokers.stock.openapi.client.https.domain.option.model.OptionChainModel;
 import com.tigerbrokers.stock.openapi.client.util.OptionCalcUtils;
+import com.tigerbrokers.stock.openapi.client.struct.enums.Right;
+import java.time.LocalDate;
 import java.util.Arrays;
 
 public class OptionScan {
@@ -247,18 +239,14 @@ public class OptionScan {
         cfg.configFilePath = "/Users/demo/props/";
         TigerHttpClient client = TigerHttpClient.getInstance().clientConfig(cfg);
 
-        OptionChainFilter f = OptionChainFilter.builder()
-            .deltaMin(0.3).deltaMax(0.7)
-            .openInterestMin(200)
-            .build();
+        OptionChainFilterModel f = new OptionChainFilterModel()
+            .inTheMoney(true)
+            .greeks(new OptionChainFilterModel.Greeks().delta(0.2, 0.8));
 
-        OptionChainQueryResponse resp = client.execute(
-            OptionChainQueryRequest.newRequest(
-                Arrays.asList(OptionChainModel.builder()
-                    .symbol("AAPL").expiry("2025-08-29").build()),
-                f, true, "US"
-            )
-        );
+        OptionChainResponse resp = client.execute(
+            OptionChainQueryV3Request.of(
+                new OptionChainModel("AAPL", "2026-08-21", TimeZoneId.NewYork),
+                f, Market.US));
 
         // Use OptionCalcUtils for what-if scenarios
         // ...

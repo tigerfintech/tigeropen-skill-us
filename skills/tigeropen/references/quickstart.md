@@ -7,7 +7,7 @@ The TradeUP OpenAPI Python SDK (`tigeropen`) provides trading and market data AP
 - Docs: <https://tradeupopenapi.readme.io/>
 - Developer Platform: <https://developer.tradeup.com/>
 - GitHub: <https://github.com/tigerfintech/openapi-python-sdk>
-- SDK Version: 3.5.6 | Python: 3.4 - 3.14
+- SDK Version: 3.7.0 | Python: 3.4 - 3.14
 
 ### Supported Markets and Products
 

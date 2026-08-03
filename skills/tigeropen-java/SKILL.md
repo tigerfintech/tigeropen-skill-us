@@ -4,10 +4,10 @@ description: |
   TradeUP OpenAPI Java SDK — complete skills for AI coding tools, scoped to the U.S. market (stocks, ETFs, options). Covers Maven setup (`io.github.tigerbrokers:openapi-java-sdk`, license=TBUS, PKCS#8), market data via TigerHttpClient and MethodName request enums, equity / options trading, real-time push via WebSocketClient, account management, and strategy examples.
   Auto-activate on these keywords: TradeUP, tigeropen, Tiger OpenAPI Java, TigerHttpClient, TigerHttpRequest, MethodName, ClientConfig, US stock, US option, place order Java, market data Java, WebSocketClient, ApiComposeCallback, AAPL, TSLA, SPY, QQQ.
 license: Apache-2.0
-compatibility: Requires Java JDK 1.7+, Maven or Gradle, and a TradeUP developer account
+compatibility: Requires Java JDK 1.8+, Maven or Gradle, and a TradeUP developer account
 metadata:
   author: tigerbrokers
-  version: "2.4.3"
+  version: "2.6.0"
   language: en_US
 ---
 
@@ -20,7 +20,7 @@ metadata:
 - Docs: <https://docs.tradeup.com/>
 - Developer Platform: <https://developer.tradeup.com/>
 - GitHub: <https://github.com/tigerbrokers/openapi-java-sdk>
-- Maven: `io.github.tigerbrokers:openapi-java-sdk:2.4.3` | Java JDK 1.7+
+- Maven: `io.github.tigerbrokers:openapi-java-sdk:2.6.0` | Java JDK 1.8+
 
 ## Scope
 
@@ -112,7 +112,7 @@ System.out.println(response);
 
 - **License**: U.S. accounts use `License.TBUS` / `license=TBUS`. Other licenses (TBHK, TBSG, etc.) will be rejected by the API.
 - **Private key format (Java)**: PKCS#8 (`private_key_pk8` field in the properties file). Python uses PKCS#1 — do not mix them up.
-- **Maven dependency**: `io.github.tigerbrokers:openapi-java-sdk:2.4.3`. Note this **differs from the global skill's `com.tigerbrokers` group**.
+- **Maven dependency**: `io.github.tigerbrokers:openapi-java-sdk:2.6.0`. The global skill uses the same `io.github.tigerbrokers` group.
 - **Default language**: `Language.en_US`.
 - **Extended hours**: Set `outsideRth=true` on stock orders for pre-market and after-hours fills. Market and Stop orders are not supported in extended hours.
 - **Fractional shares**: Live accounts only. Set `cashAmount` (not `totalQuantity`) for cash-based orders.

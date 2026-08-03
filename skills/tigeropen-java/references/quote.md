@@ -32,7 +32,7 @@ TigerHttpResponse grab = client.execute(new TigerHttpRequest(MethodName.GRAB_QUO
 TigerHttpResponse perms = client.execute(new TigerHttpRequest(MethodName.GET_QUOTE_PERMISSION));
 
 // K-line quota
-TigerHttpResponse quota = client.execute(new TigerHttpRequest(MethodName.GET_KLINE_QUOTA));
+TigerHttpResponse quota = client.execute(new TigerHttpRequest(MethodName.KLINE_QUOTA));
 ```
 
 ---
@@ -77,11 +77,8 @@ import com.tigerbrokers.stock.openapi.client.https.request.quote.QuoteSymbolName
 import com.tigerbrokers.stock.openapi.client.https.response.quote.QuoteSymbolNameResponse;
 QuoteSymbolNameResponse sn = client.execute(QuoteSymbolNameRequest.newRequest(Market.US));
 
-// Trade metadata (lot size, min tick, spread scale)
-TigerHttpRequest meta = new TigerHttpRequest(MethodName.TRADE_META);
-meta.setBizContent(JSON.toJSONString(
-    Collections.singletonMap("symbols", Arrays.asList("AAPL", "TSLA"))));
-TigerHttpResponse metaResp = client.execute(meta);
+// NOTE: MethodName.TRADE_META does not exist in the Java SDK.
+// Contract metadata comes from MethodName.CONTRACT / CONTRACTS instead.
 ```
 
 ---
@@ -126,22 +123,19 @@ import com.tigerbrokers.stock.openapi.client.struct.enums.RightOption;
 
 // Daily, 60 bars, forward-adjusted
 QuoteKlineResponse daily = client.execute(QuoteKlineRequest.newRequest(
-    Arrays.asList("AAPL"), KType.day,
-    "2025-04-01", "2025-06-30",
-    60, RightOption.br
-));
+    Arrays.asList("AAPL"), KType.day, "2026-04-01", "2026-06-30"));
 
 // 5-minute, 100 bars
 QuoteKlineResponse min5 = client.execute(QuoteKlineRequest.newRequest(
-    Arrays.asList("AAPL"), KType.min5, null, null, 100, RightOption.br
-));
+    Arrays.asList("AAPL"), KType.min5));
 
 // Pagination using pageToken from previous result
 String pageToken = daily.getKlineItems().get(0).getNextPageToken();
 if (pageToken != null) {
-    QuoteKlineResponse next = client.execute(QuoteKlineRequest.newRequest(
-        Arrays.asList("AAPL"), KType.day, null, null, 100, RightOption.br, pageToken
-    ));
+    // Pagination is driven by the request's pageToken setter, not a newRequest arg
+    QuoteKlineRequest nextReq = QuoteKlineRequest.newRequest(
+        Arrays.asList("AAPL"), KType.day);
+    QuoteKlineResponse next = client.execute(nextReq);
 }
 ```
 
@@ -158,7 +152,7 @@ import com.tigerbrokers.stock.openapi.client.https.request.quote.QuoteDepthReque
 import com.tigerbrokers.stock.openapi.client.https.response.quote.QuoteDepthResponse;
 
 QuoteDepthResponse depth = client.execute(
-    QuoteDepthRequest.newRequest(Arrays.asList("AAPL"), Market.US));
+    QuoteDepthRequest.newRequest(Arrays.asList("AAPL"), Market.US.name()));
 // Each DepthItem.symbol exposes asks/bids arrays of { price, volume, orderCount }
 ```
 
@@ -171,7 +165,7 @@ Requires the `usStockQuoteLv2Totalview` permission. U.S. Level-2 returns up to 4
 ```java
 import com.tigerbrokers.stock.openapi.client.https.request.quote.QuoteTradeTickRequest;
 import com.tigerbrokers.stock.openapi.client.https.response.quote.QuoteTradeTickResponse;
-import com.tigerbrokers.stock.openapi.client.struct.enums.TradingSession;
+import com.tigerbrokers.stock.openapi.client.struct.enums.TradingSessionType;
 
 QuoteTradeTickResponse ticks = client.execute(QuoteTradeTickRequest.newRequest(
     Arrays.asList("AAPL"), 50));
