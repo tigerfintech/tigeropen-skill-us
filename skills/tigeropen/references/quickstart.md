@@ -190,7 +190,7 @@ client_config.account = 'your_paper_account'  # 17-digit paper account
 # Paper Trading supports U.S. stocks and options.
 ```
 
-> `sandbox_debug` is deprecated and must not be used. The SDK auto-detects paper accounts by account number.
+> No extra flag is needed for paper accounts; the SDK detects them from the account number.
 
 ## Complete Quickstart Example
 
@@ -548,6 +548,5 @@ sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
 - Create `QuoteClient` once at module scope and reuse it.
 - Quote permissions are purchased separately from the app.
 - Trading commissions follow the TradeUP app pricing. There is no extra OpenAPI fee.
-- `sandbox_debug` is deprecated.
 - Official docs: <https://tradeupopenapi.readme.io/>
 - Support: <service@tradeup.com>
