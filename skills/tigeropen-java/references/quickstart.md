@@ -198,10 +198,10 @@ public class TradeUpQuickstart {
 
         // 3. Daily K-line for AAPL
         QuoteKlineResponse klines = client.execute(
+            // (symbols, KType, beginDate, endDate) — there is no
+            // (..., limit, RightOption) overload
             QuoteKlineRequest.newRequest(
-                Arrays.asList("AAPL"), KType.day, "2025-06-01", "2025-06-30",
-                30, RightOption.br
-            )
+                Arrays.asList("AAPL"), KType.day, "2026-06-01", "2026-06-30")
         );
         System.out.println("K-lines: " + klines);
     }

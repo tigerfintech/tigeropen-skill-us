@@ -167,8 +167,10 @@ import com.tigerbrokers.stock.openapi.client.https.request.quote.QuoteTradeTickR
 import com.tigerbrokers.stock.openapi.client.https.response.quote.QuoteTradeTickResponse;
 import com.tigerbrokers.stock.openapi.client.struct.enums.TradingSessionType;
 
+// (symbols, Long beginIndex, Long endIndex, Integer limit) — there is no
+// (symbols, limit) overload; the 2-arg form takes a Language
 QuoteTradeTickResponse ticks = client.execute(QuoteTradeTickRequest.newRequest(
-    Arrays.asList("AAPL"), 50));
+    Arrays.asList("AAPL"), 0L, 100L, 50));
 
 // Pagination via begin/end index
 QuoteTradeTickResponse range = client.execute(QuoteTradeTickRequest.newRequest(
@@ -186,12 +188,15 @@ import com.tigerbrokers.stock.openapi.client.https.request.quote.QuoteTimelineRe
 import com.tigerbrokers.stock.openapi.client.https.response.quote.QuoteTimelineResponse;
 
 // Today
+// (symbols, Long beginTime, boolean includeHourTrading)
 QuoteTimelineResponse tl = client.execute(QuoteTimelineRequest.newRequest(
-    Arrays.asList("AAPL"), true /* includeHourTrading */));
+    Arrays.asList("AAPL"), -1L, true));
 
 // Historical date
-QuoteTimelineResponse hist = client.execute(QuoteTimelineRequest.newRequest(
-    Arrays.asList("AAPL"), "2025-06-18"));
+// Historical timeline uses HistoryTimelineRequest (a date string is not a
+// QuoteTimelineRequest overload)
+QuoteTimelineResponse todayOnly = client.execute(QuoteTimelineRequest.newRequest(
+    Arrays.asList("AAPL")));
 ```
 
 Each item: `symbol`, `time`, `price`, `avgPrice`, `preClose`, `volume`, `tradeSession`.
@@ -207,7 +212,7 @@ TigerHttpRequest flow = new TigerHttpRequest(MethodName.CAPITAL_FLOW);
 flow.setBizContent(JSON.toJSONString(new HashMap<String, Object>() {{
     put("symbol", "AAPL");
     put("market", "US");
-    put("period", CapitalPeriod.DAY.name());
+    put("period", CapitalPeriod.day.getValue());
     put("beginTime", "2025-01-01");
     put("endTime", "2025-06-30");
 }}));
@@ -233,7 +238,7 @@ TigerHttpResponse resp = client.execute(dist);
 ## Hot Trading Rank
 
 ```java
-TigerHttpRequest rank = new TigerHttpRequest(MethodName.HOT_STOCK);
+TigerHttpRequest rank = new TigerHttpRequest(MethodName.TRADE_RANK);
 rank.setBizContent(JSON.toJSONString(
     Collections.singletonMap("market", "US")));
 TigerHttpResponse resp = client.execute(rank);

@@ -19,10 +19,10 @@
 Every step is **mandatory** — skip any and do NOT place the order:
 
 1. **Verify account**: call the accounts endpoint and pick a non-`PAPER` account.
-2. **Preview order**: call `PreviewOrderRequest` and show the estimated commission and margin impact to the user.
-3. **Wait for explicit user confirmation**: display order details in a table (symbol, action, quantity, price, account, `outsideRth`, estimated commission), then **stop and wait**. Do **NOT** call `PlaceOrderRequest` until the user explicitly replies to confirm (e.g. "yes", "confirm", "go ahead").
-4. **Submit**: `client.execute(PlaceOrderRequest...)`. A successful response means *submitted*, not *filled*.
-5. **Confirm fill**: poll `OrderRequest.newGetOrderRequest(...)` or subscribe to order push (see [push.md](push.md)) until terminal state.
+2. **Preview order**: call `TradeOrderPreviewRequest` and show the estimated commission and margin impact to the user.
+3. **Wait for explicit user confirmation**: display order details in a table (symbol, action, quantity, price, account, `outsideRth`, estimated commission), then **stop and wait**. Do **NOT** submit the `TradeOrderRequest` until the user explicitly replies to confirm (e.g. "yes", "confirm", "go ahead").
+4. **Submit**: `client.execute(tradeOrderRequest)`. A successful response means *submitted*, not *filled*.
+5. **Confirm fill**: poll `QuerySingleOrderRequest` or subscribe to order push (see [push.md](push.md)) until terminal state.
 
 ### Sensitive Data Handling
 
@@ -58,9 +58,9 @@ ContractItem stk = ContractItem.buildStockContract("AAPL", Currency.USD.name());
 ContractItem opt = ContractItem.buildOptionContract("AAPL  250829C00150000");
 
 // Option from human-readable parts
+// Signature is (symbol, expiry, strike, right) — there is no currency overload
 ContractItem opt2 = ContractItem.buildOptionContract(
-    "AAPL", "20250829", 150.0, "CALL", Currency.USD.name()
-);
+    "AAPL", "20260821", 150.0D, "CALL");
 ```
 
 ### Fetch a Contract from the Server
@@ -70,84 +70,80 @@ import com.tigerbrokers.stock.openapi.client.https.request.contract.ContractsReq
 import com.tigerbrokers.stock.openapi.client.https.response.contract.ContractsResponse;
 import java.util.Arrays;
 
+import com.tigerbrokers.stock.openapi.client.https.domain.contract.model.ContractsModel;
+
+// newRequest takes a ContractsModel
 ContractsResponse stocks = client.execute(
-    ContractsRequest.newRequest(Arrays.asList("AAPL", "TSLA"), SecType.STK.name())
-);
+    ContractsRequest.newRequest(
+        new ContractsModel(Arrays.asList("AAPL", "TSLA"), SecType.STK.name())));
 
 import com.tigerbrokers.stock.openapi.client.https.request.contract.ContractRequest;
 import com.tigerbrokers.stock.openapi.client.https.response.contract.ContractResponse;
 
-ContractResponse one = client.execute(
-    ContractRequest.newRequest("AAPL", SecType.STK.name())
-);
+import com.tigerbrokers.stock.openapi.client.https.domain.contract.model.ContractModel;
+
+// newRequest takes a ContractModel
+ContractResponse oneContract = client.execute(
+    ContractRequest.newRequest(new ContractModel("AAPL", SecType.STK.name())));
 ```
 
 ---
 
-## Place an Order — Strongly Typed Builder
+## Place an Order
 
 ```java
-import com.tigerbrokers.stock.openapi.client.https.domain.trade.item.PlaceModifyOrderItem;
-import com.tigerbrokers.stock.openapi.client.https.request.trade.PlaceOrderRequest;
+import com.tigerbrokers.stock.openapi.client.https.request.trade.TradeOrderRequest;
 import com.tigerbrokers.stock.openapi.client.https.response.trade.TradeOrderResponse;
+import com.tigerbrokers.stock.openapi.client.https.domain.contract.item.ContractItem;
 import com.tigerbrokers.stock.openapi.client.struct.enums.ActionType;
-import com.tigerbrokers.stock.openapi.client.struct.enums.OrderType;
 import com.tigerbrokers.stock.openapi.client.struct.enums.TimeInForce;
-import com.tigerbrokers.stock.openapi.client.util.builder.AccountParamBuilder;
 
 ContractItem contract = ContractItem.buildStockContract("AAPL", "USD");
 
-// Limit BUY
-PlaceModifyOrderItem.Builder builder = PlaceModifyOrderItem.buildOrderItem()
-    .account(cfg.defaultAccount)
-    .contract(contract)
-    .action(ActionType.BUY)
-    .orderType(OrderType.LMT)
-    .totalQuantity(100)
-    .limitPrice(150.0)
-    .timeInForce(TimeInForce.DAY)
-    .outsideRth(false);
+// Limit BUY — TradeOrderRequest.buildLimitOrder(account, contract, action, qty, limitPrice)
+TradeOrderRequest request = TradeOrderRequest.buildLimitOrder(
+        cfg.defaultAccount, contract, ActionType.BUY, 100, 150.0);
+request.setTimeInForce(TimeInForce.DAY).setOutsideRth(false);
 
-TradeOrderResponse resp = client.execute(
-    PlaceOrderRequest.newRequest(builder.build())
-);
-System.out.println("Submitted order id: " + resp.getId());
+TradeOrderResponse resp = client.execute(request);
+if (resp.isSuccess()) {
+    System.out.println("Submitted order id: " + resp.getItem().getId());
+}
 ```
+
+> There is no `PlaceModifyOrderItem` builder and no `PlaceOrderRequest` class.
+> Orders are built with the `TradeOrderRequest.buildXxxOrder(...)` static factories,
+> then adjusted through fluent setters (`setTimeInForce`, `setOutsideRth`,
+> `setUserMark`, `setLang`, `setSecretKey`). The order id is read from
+> `resp.getItem().getId()`.
 
 ### Order Type Cookbook
 
 ```java
 // Market BUY
-PlaceModifyOrderItem mkt = PlaceModifyOrderItem.buildOrderItem()
-    .account(cfg.defaultAccount).contract(contract)
-    .action(ActionType.BUY).orderType(OrderType.MKT)
-    .totalQuantity(100).build();
+TradeOrderRequest mkt = TradeOrderRequest.buildMarketOrder(
+        cfg.defaultAccount, contract, ActionType.BUY, 100);
 
 // Stop SELL (trigger 140, becomes market when triggered)
-PlaceModifyOrderItem stp = PlaceModifyOrderItem.buildOrderItem()
-    .account(cfg.defaultAccount).contract(contract)
-    .action(ActionType.SELL).orderType(OrderType.STP)
-    .totalQuantity(100).auxPrice(140.0).build();
+TradeOrderRequest stp = TradeOrderRequest.buildStopOrder(
+        cfg.defaultAccount, contract, ActionType.SELL, 100, 140.0);
 
 // Stop-Limit SELL (trigger 140, limit 139.5)
-PlaceModifyOrderItem stpl = PlaceModifyOrderItem.buildOrderItem()
-    .account(cfg.defaultAccount).contract(contract)
-    .action(ActionType.SELL).orderType(OrderType.STP_LMT)
-    .totalQuantity(100).auxPrice(140.0).limitPrice(139.5).build();
+TradeOrderRequest stpl = TradeOrderRequest.buildStopLimitOrder(
+        cfg.defaultAccount, contract, ActionType.SELL, 100, 139.5, 140.0);
 
-// Fractional / cash-amount BUY (Live only) — set cashAmount, leave totalQuantity unset
-PlaceModifyOrderItem cash = PlaceModifyOrderItem.buildOrderItem()
-    .account(cfg.defaultAccount).contract(contract)
-    .action(ActionType.BUY).orderType(OrderType.MKT)
-    .cashAmount(5000.0).build();
+// Fractional / cash-amount BUY (Live only)
+TradeOrderRequest cash = TradeOrderRequest.buildAmountOrder(
+        cfg.defaultAccount, contract, ActionType.BUY, 5000.0);
 
-// Extended hours (LMT only) — set outsideRth=true
-PlaceModifyOrderItem ext = PlaceModifyOrderItem.buildOrderItem()
-    .account(cfg.defaultAccount).contract(contract)
-    .action(ActionType.BUY).orderType(OrderType.LMT)
-    .totalQuantity(100).limitPrice(150.0)
-    .outsideRth(true).build();
+// Extended hours (LMT only) — set outsideRth on the request
+TradeOrderRequest ext = TradeOrderRequest.buildLimitOrder(
+        cfg.defaultAccount, contract, ActionType.BUY, 100, 150.0);
+ext.setOutsideRth(true);
 ```
+
+`buildStopLimitOrder` takes `(account, contract, action, quantity, limitPrice, auxPrice)` —
+the limit price comes **before** the stop trigger price.
 
 ### Cautions
 
@@ -161,15 +157,21 @@ PlaceModifyOrderItem ext = PlaceModifyOrderItem.buildOrderItem()
 ## Preview Order
 
 ```java
-import com.tigerbrokers.stock.openapi.client.https.request.trade.PreviewOrderRequest;
-import com.tigerbrokers.stock.openapi.client.https.response.trade.PreviewOrderResponse;
+import com.tigerbrokers.stock.openapi.client.https.request.trade.TradeOrderPreviewRequest;
+import com.tigerbrokers.stock.openapi.client.https.response.trade.TradeOrderPreviewResponse;
 
-PreviewOrderResponse preview = client.execute(
-    PreviewOrderRequest.newRequest(builder.build())
-);
-// preview.getCommission() — estimated commission
-// preview.getInitMarginBefore() / getInitMarginAfter() — margin impact
+// Same buildXxxOrder factories as TradeOrderRequest, on the preview class
+TradeOrderPreviewRequest previewRequest = TradeOrderPreviewRequest.buildLimitOrder(
+        cfg.defaultAccount, contract, ActionType.BUY, 100, 150.0);
+TradeOrderPreviewResponse preview = client.execute(previewRequest);
+
+// Read the estimate from getItem():
+// preview.getItem().getCommission()
+// preview.getItem().getInitMarginBefore() / getInitMargin() — margin impact
 ```
+
+> The classes are `TradeOrderPreviewRequest` / `TradeOrderPreviewResponse`;
+> there is no `PreviewOrderRequest`. Values live under `getItem()`.
 
 Use this before live submissions to print expected commission and margin requirements.
 
@@ -178,33 +180,49 @@ Use this before live submissions to print expected commission and margin require
 ## Modify Order
 
 ```java
-import com.tigerbrokers.stock.openapi.client.https.request.trade.ModifyOrderRequest;
-import com.tigerbrokers.stock.openapi.client.https.response.trade.TradeOrderResponse;
+import com.tigerbrokers.stock.openapi.client.https.request.TigerHttpRequest;
+import com.tigerbrokers.stock.openapi.client.https.response.TigerHttpResponse;
+import com.tigerbrokers.stock.openapi.client.struct.enums.MethodName;
+import com.tigerbrokers.stock.openapi.client.util.builder.TradeParamBuilder;
+import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONObject;
 
-PlaceModifyOrderItem mod = PlaceModifyOrderItem.buildOrderItem()
-    .id(orderId)
-    .account(cfg.defaultAccount)
-    .totalQuantity(200)               // new quantity
-    .limitPrice(151.0)                // new limit
-    .build();
+long orderId = 100000000000000001L;
 
-TradeOrderResponse modResp = client.execute(
-    ModifyOrderRequest.newRequest(mod)
-);
+// Modify goes through TigerHttpRequest(MethodName.MODIFY_ORDER) + TradeParamBuilder
+TigerHttpRequest modRequest = new TigerHttpRequest(MethodName.MODIFY_ORDER);
+modRequest.setBizContent(TradeParamBuilder.instance()
+        .account(cfg.defaultAccount)
+        .id(orderId)
+        .totalQuantity(200)      // new quantity
+        .limitPrice(151.0)       // new limit
+        .buildJson());
+TigerHttpResponse modResp = client.execute(modRequest);
+Long modifiedId = JSON.parseObject(modResp.getData()).getLong("id");
 ```
 
-You can modify orders in `Submitted` or `PartiallyFilled` state.
+> There is no `ModifyOrderRequest` class and no `PlaceModifyOrderItem` builder.
+
+You can modify orders while they are still working (e.g. `Submitted`).
+Note the SDK's `OrderStatus` enum has no `PartiallyFilled` or `Expired` member;
+its values are `Invalid`, `Initial`, `PendingCancel`, `Cancelled`, `Submitted`,
+`Filled`, `Inactive`, `PendingSubmit`.
 
 ## Cancel Order
 
 ```java
-import com.tigerbrokers.stock.openapi.client.https.request.trade.CancelOrderRequest;
-import com.tigerbrokers.stock.openapi.client.https.response.trade.TradeOrderResponse;
+long orderId = 100000000000000001L;
 
-TradeOrderResponse cancelResp = client.execute(
-    CancelOrderRequest.newRequest(cfg.defaultAccount, orderId)
-);
+// Cancel goes through TigerHttpRequest(MethodName.CANCEL_ORDER)
+TigerHttpRequest cancelRequest = new TigerHttpRequest(MethodName.CANCEL_ORDER);
+cancelRequest.setBizContent(TradeParamBuilder.instance()
+        .account(cfg.defaultAccount)
+        .id(orderId)
+        .buildJson());
+TigerHttpResponse cancelResp = client.execute(cancelRequest);
 ```
+
+> There is no `CancelOrderRequest` class.
 
 `cancel_order` is async — the order may transition through `PendingCancel` before reaching `Cancelled`.
 
@@ -215,81 +233,101 @@ TradeOrderResponse cancelResp = client.execute(
 ### List Orders (filtered)
 
 ```java
-import com.tigerbrokers.stock.openapi.client.https.request.trade.OrdersRequest;
-import com.tigerbrokers.stock.openapi.client.https.response.trade.OrdersResponse;
+import com.tigerbrokers.stock.openapi.client.https.request.trade.QueryOrderRequest;
+import com.tigerbrokers.stock.openapi.client.https.response.trade.BatchOrderResponse;
+import com.tigerbrokers.stock.openapi.client.https.domain.trade.item.BatchOrderItem;
 import com.tigerbrokers.stock.openapi.client.struct.enums.OrderStatus;
+import com.tigerbrokers.stock.openapi.client.struct.enums.SecType;
+import com.tigerbrokers.stock.openapi.client.util.builder.AccountParamBuilder;
 import java.util.Arrays;
 
-OrdersResponse orders = client.execute(
-    OrdersRequest.newRequest(cfg.defaultAccount,
-        Arrays.asList(OrderStatus.Filled, OrderStatus.PartiallyFilled),
-        "AAPL",                        // symbol filter
-        SecType.STK.name(),
-        "2025-06-01", "2025-06-30",
-        100,                           // limit
-        false                          // isBrief
-    )
-);
+// All order-list queries use QueryOrderRequest(MethodName.X) + AccountParamBuilder
+QueryOrderRequest ordersRequest = new QueryOrderRequest(MethodName.ORDERS);
+ordersRequest.setBizContent(AccountParamBuilder.instance()
+        .account(cfg.defaultAccount)
+        .secType(SecType.STK)
+        .symbol("AAPL")
+        .states(Arrays.asList(OrderStatus.Filled.name(), OrderStatus.Submitted.name()))
+        .limit(100)
+        .isBrief(false)
+        .buildJson());
+BatchOrderResponse orders = client.execute(ordersRequest);
+BatchOrderItem orderPage = orders.getItem();
 ```
+
+> There are no `OrdersRequest` / `ActiveOrdersRequest` / `FilledOrdersRequest` /
+> `InactiveOrdersRequest` / `TransactionsRequest` classes. Every list query is
+> `QueryOrderRequest` with a different `MethodName`, and the response is
+> `BatchOrderResponse` (data under `getItem()`).
 
 ### Get a Single Order
 
 ```java
-import com.tigerbrokers.stock.openapi.client.https.request.trade.OrderRequest;
-import com.tigerbrokers.stock.openapi.client.https.response.trade.OrderResponse;
+import com.tigerbrokers.stock.openapi.client.https.request.trade.QuerySingleOrderRequest;
+import com.tigerbrokers.stock.openapi.client.https.response.trade.SingleOrderResponse;
+import com.tigerbrokers.stock.openapi.client.https.domain.trade.item.TradeOrder;
 
-OrderResponse one = client.execute(
-    OrderRequest.newGetOrderRequest(cfg.defaultAccount, orderId)
-);
+long orderId = 100000000000000001L;
+
+QuerySingleOrderRequest singleRequest = new QuerySingleOrderRequest();
+singleRequest.setBizContent(AccountParamBuilder.instance()
+        .account(cfg.defaultAccount)
+        .id(orderId)
+        .buildJson());
+SingleOrderResponse one = client.execute(singleRequest);
+TradeOrder order = one.getItem();
 ```
 
 ### Open Orders / Active Orders
 
 ```java
-import com.tigerbrokers.stock.openapi.client.https.request.trade.ActiveOrdersRequest;
-import com.tigerbrokers.stock.openapi.client.https.response.trade.OrdersResponse;
-
-OrdersResponse open = client.execute(
-    ActiveOrdersRequest.newRequest(cfg.defaultAccount, SecType.STK.name())
-);
+QueryOrderRequest activeRequest = new QueryOrderRequest(MethodName.ACTIVE_ORDERS);
+activeRequest.setBizContent(AccountParamBuilder.instance()
+        .account(cfg.defaultAccount)
+        .secType(SecType.STK)
+        .buildJson());
+BatchOrderResponse open = client.execute(activeRequest);
 ```
 
 ### Filled Orders
 
 ```java
-import com.tigerbrokers.stock.openapi.client.https.request.trade.FilledOrdersRequest;
-
-OrdersResponse filled = client.execute(
-    FilledOrdersRequest.newRequest(cfg.defaultAccount,
-        SecType.STK.name(),
-        "2025-06-01", "2025-06-30")
-);
+QueryOrderRequest filledRequest = new QueryOrderRequest(MethodName.FILLED_ORDERS);
+filledRequest.setBizContent(AccountParamBuilder.instance()
+        .account(cfg.defaultAccount)
+        .secType(SecType.STK)
+        .startDate("2026-06-01")
+        .endDate("2026-06-30")
+        .buildJson());
+BatchOrderResponse filled = client.execute(filledRequest);
 ```
 
 ### Inactive (Cancelled / Rejected / Expired)
 
 ```java
-import com.tigerbrokers.stock.openapi.client.https.request.trade.InactiveOrdersRequest;
-
-OrdersResponse inactive = client.execute(
-    InactiveOrdersRequest.newRequest(cfg.defaultAccount,
-        "2025-06-01", "2025-06-30")
-);
+QueryOrderRequest inactiveRequest = new QueryOrderRequest(MethodName.INACTIVE_ORDERS);
+inactiveRequest.setBizContent(AccountParamBuilder.instance()
+        .account(cfg.defaultAccount)
+        .startDate("2026-06-01")
+        .endDate("2026-06-30")
+        .buildJson());
+BatchOrderResponse inactive = client.execute(inactiveRequest);
 ```
 
 ### Transactions (per-fill detail)
 
 ```java
-import com.tigerbrokers.stock.openapi.client.https.request.trade.TransactionsRequest;
-import com.tigerbrokers.stock.openapi.client.https.response.trade.TransactionsResponse;
-
-TransactionsResponse txs = client.execute(
-    TransactionsRequest.newRequest(cfg.defaultAccount,
-        SecType.STK.name(),
-        "AAPL",
-        "2025-06-01", "2025-06-30",
-        100  /* limit */)
-);
+// Transactions go through the generic TigerHttpRequest
+TigerHttpRequest txRequest = new TigerHttpRequest(MethodName.ORDER_TRANSACTIONS);
+txRequest.setBizContent(AccountParamBuilder.instance()
+        .account(cfg.defaultAccount)
+        .secType(SecType.STK)
+        .symbol("AAPL")
+        .startDate("2026-06-01")
+        .endDate("2026-06-30")
+        .limit(100)
+        .buildJson());
+TigerHttpResponse txs = client.execute(txRequest);
 // Each row: orderId, symbol, action, filledQuantity, filledPrice,
 //           transactedAt, commission, fee
 ```
@@ -304,15 +342,15 @@ A single order can produce multiple transaction rows (one per fill). Use this fo
 import com.tigerbrokers.stock.openapi.client.config.ClientConfig;
 import com.tigerbrokers.stock.openapi.client.https.client.TigerHttpClient;
 import com.tigerbrokers.stock.openapi.client.https.domain.contract.item.ContractItem;
-import com.tigerbrokers.stock.openapi.client.https.domain.trade.item.PlaceModifyOrderItem;
-import com.tigerbrokers.stock.openapi.client.https.request.trade.OrderRequest;
-import com.tigerbrokers.stock.openapi.client.https.request.trade.PlaceOrderRequest;
-import com.tigerbrokers.stock.openapi.client.https.response.trade.OrderResponse;
+import com.tigerbrokers.stock.openapi.client.https.domain.trade.item.TradeOrder;
+import com.tigerbrokers.stock.openapi.client.https.request.trade.QuerySingleOrderRequest;
+import com.tigerbrokers.stock.openapi.client.https.request.trade.TradeOrderRequest;
+import com.tigerbrokers.stock.openapi.client.https.response.trade.SingleOrderResponse;
 import com.tigerbrokers.stock.openapi.client.https.response.trade.TradeOrderResponse;
 import com.tigerbrokers.stock.openapi.client.struct.enums.ActionType;
 import com.tigerbrokers.stock.openapi.client.struct.enums.OrderStatus;
-import com.tigerbrokers.stock.openapi.client.struct.enums.OrderType;
 import com.tigerbrokers.stock.openapi.client.struct.enums.TimeInForce;
+import com.tigerbrokers.stock.openapi.client.util.builder.AccountParamBuilder;
 import java.util.Arrays;
 
 public class BuyAaplLimit {
@@ -322,39 +360,38 @@ public class BuyAaplLimit {
         TigerHttpClient client = TigerHttpClient.getInstance().clientConfig(cfg);
 
         ContractItem contract = ContractItem.buildStockContract("AAPL", "USD");
-        PlaceModifyOrderItem item = PlaceModifyOrderItem.buildOrderItem()
-            .account(cfg.defaultAccount)
-            .contract(contract)
-            .action(ActionType.BUY)
-            .orderType(OrderType.LMT)
-            .totalQuantity(100)
-            .limitPrice(150.0)
-            .timeInForce(TimeInForce.DAY)
-            .build();
+        TradeOrderRequest request = TradeOrderRequest.buildLimitOrder(
+                cfg.defaultAccount, contract, ActionType.BUY, 100, 150.0);
+        request.setTimeInForce(TimeInForce.DAY);
 
         // (Live only) confirm with user before this line
-        TradeOrderResponse submitted = client.execute(PlaceOrderRequest.newRequest(item));
-        long id = submitted.getId();
+        TradeOrderResponse submitted = client.execute(request);
+        Long id = submitted.getItem().getId();
         System.out.println("Submitted order id=" + id);
 
-        // Poll for terminal state
+        // Poll for terminal state. OrderStatus has no Expired/PartiallyFilled value.
         java.util.Set<OrderStatus> terminal = new java.util.HashSet<>(Arrays.asList(
-            OrderStatus.Filled, OrderStatus.Cancelled,
-            OrderStatus.Inactive, OrderStatus.Expired));
+                OrderStatus.Filled, OrderStatus.Cancelled,
+                OrderStatus.Inactive, OrderStatus.Invalid));
 
         while (true) {
-            OrderResponse resp = client.execute(
-                OrderRequest.newGetOrderRequest(cfg.defaultAccount, id));
-            OrderStatus st = OrderStatus.valueOf(resp.getStatus());
-            System.out.println("status=" + st + " filled=" + resp.getFilledQuantity());
-            if (terminal.contains(st)) break;
-            Thread.sleep(1000);
+            QuerySingleOrderRequest q = new QuerySingleOrderRequest();
+            q.setBizContent(AccountParamBuilder.instance()
+                    .account(cfg.defaultAccount)
+                    .id(id)
+                    .buildJson());
+            SingleOrderResponse resp = client.execute(q);
+            TradeOrder order = resp.getItem();
+            System.out.println("status=" + order.getStatus()
+                    + " filled=" + order.getFilledQuantity());
+            if (terminal.contains(order.getStatus())) {
+                break;
+            }
+            Thread.sleep(2000);
         }
     }
 }
 ```
-
-For real applications, prefer order push (see [push.md](push.md)) over polling.
 
 ---
 
