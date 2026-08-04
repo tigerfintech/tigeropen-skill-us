@@ -7,7 +7,7 @@ The TradeUP OpenAPI Java SDK provides trading and market data APIs for the U.S. 
 - Docs: <https://tradeupopenapi.readme.io/>
 - Developer Platform: <https://developer.tradeup.com/>
 - GitHub: <https://github.com/tigerbrokers/openapi-java-sdk>
-- SDK Version: 2.4.3 | Java: JDK 1.8+ (64-bit), 1.8+ recommended
+- SDK Version: 2.4.3 | Java: JDK 1.7+ (64-bit); JDK 1.8+ recommended
 
 ### Supported Markets and Products
 
@@ -23,7 +23,7 @@ The TradeUP OpenAPI Java SDK provides trading and market data APIs for the U.S. 
 <dependency>
   <groupId>io.github.tigerbrokers</groupId>
   <artifactId>openapi-java-sdk</artifactId>
-  <version>2.6.0</version>
+  <version>2.4.3</version>
 </dependency>
 ```
 
@@ -43,7 +43,7 @@ If the dependency cannot be resolved, add the Sonatype OSS repository:
 
 ```groovy
 dependencies {
-    implementation 'io.github.tigerbrokers:openapi-java-sdk:2.6.0'
+    implementation 'io.github.tigerbrokers:openapi-java-sdk:2.4.3'
 }
 ```
 
