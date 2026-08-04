@@ -270,9 +270,26 @@ These streams are tied to the connected account. Order, position, and asset even
 
 ### Query Subscribed Symbols
 
+`query_subscribed_quote()` only *sends* the request — it returns `None`. The result
+arrives on `query_subscribed_callback`, so bind the callback before calling it.
+
 ```python
-subscribed = push_client.query_subscribed_symbols()
-print(f"Subscribed: {subscribed}")
+import time
+
+def query_subscribed_callback(data):
+    # data example:
+    # {'subscribed_symbols': ['QQQ'], 'limit': 1200, 'used': 1,
+    #  'symbol_focus_keys': {'qqq': ['latest_price', 'volume', ...]},
+    #  'subscribed_quote_depth_symbols': ['XYZX'], 'quote_depth_limit': 20, 'quote_depth_used': 1,
+    #  'subscribed_trade_tick_symbols': ['QQQ'], 'trade_tick_limit': 1200, 'trade_tick_used': 3}
+    print(f"subscribed symbols: {data['subscribed_symbols']}")
+
+push_client.query_subscribed_callback = query_subscribed_callback
+push_client.connect(client_config.tiger_id, client_config.private_key)
+push_client.subscribe_quote(['QQQ'])
+
+push_client.query_subscribed_quote()   # request; result goes to the callback
+time.sleep(10)
 ```
 
 ---

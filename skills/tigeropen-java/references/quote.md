@@ -104,11 +104,11 @@ QuoteRealTimeQuoteResponse extResp = client.execute(
 ### Delayed Quotes
 
 ```java
-TigerHttpRequest delay = new TigerHttpRequest(MethodName.QUOTE_DELAY);
-delay.setBizContent(JSON.toJSONString(
-    Collections.singletonMap("symbols", Arrays.asList("AAPL", "TSLA"))));
-TigerHttpResponse delayed = client.execute(delay);
-// 15-minute-delayed quotes — useful when you don't hold real-time permission
+// Typed request class — no generic TigerHttpRequest needed
+QuoteDelayRequest delayRequest = QuoteDelayRequest.newRequest(Arrays.asList("AAPL", "TSLA"));
+QuoteDelayResponse delayed = client.execute(delayRequest);
+// delayed.getQuoteDelayItems()
+// ~15-minute-delayed US quotes; free, needs no real-time quote permission
 ```
 
 ---
@@ -192,11 +192,13 @@ import com.tigerbrokers.stock.openapi.client.https.response.quote.QuoteTimelineR
 QuoteTimelineResponse tl = client.execute(QuoteTimelineRequest.newRequest(
     Arrays.asList("AAPL"), -1L, true));
 
-// Historical date
-// Historical timeline uses HistoryTimelineRequest (a date string is not a
-// QuoteTimelineRequest overload)
-QuoteTimelineResponse todayOnly = client.execute(QuoteTimelineRequest.newRequest(
-    Arrays.asList("AAPL")));
+// Historical date — a separate request class, not a QuoteTimelineRequest overload
+// newRequest(symbols[, date[, lang]]); date format is yyyyMMdd
+QuoteHistoryTimelineRequest histRequest =
+    QuoteHistoryTimelineRequest.newRequest(Arrays.asList("AAPL"), "20260803");
+histRequest.withRight(RightOption.br);
+QuoteHistoryTimelineResponse hist = client.execute(histRequest);
+// hist.getTimelineItems()
 ```
 
 Each item: `symbol`, `time`, `price`, `avgPrice`, `preClose`, `volume`, `tradeSession`.
