@@ -131,7 +131,7 @@ After installing, talk to your AI coding tool in natural language:
 ## Prerequisites
 
 1. **Python SDK**: `pip install tigeropen` (Python 3.4+)
-2. **Java SDK**: Maven dependency `io.github.tigerbrokers:openapi-java-sdk:2.4.3` (JDK 1.7+)
+2. **Java SDK**: Maven dependency `io.github.tigerbrokers:openapi-java-sdk:2.4.3` (JDK 1.7+, 1.8+ recommended)
 3. A funded TradeUP account with OpenAPI access ([Developer Platform](https://developer.tradeup.com/))
 4. Have your `tiger_id`, RSA private key, `account`, and `license=TBUS` ready
 5. Save the `tiger_openapi_config.properties` file in a secure local path

@@ -4,10 +4,10 @@ description: |
   TradeUP OpenAPI Python SDK — complete skills for AI coding tools, scoped to the U.S. market (stocks, ETFs, options). Covers SDK setup (license=TBUS), market data queries, equity/options trading, real-time push subscriptions, the tigeropen CLI, and MCP server integration. Use when building U.S.-market trading apps, querying U.S. stock or options data, placing orders against a TradeUP account, or integrating the TradeUP API with AI editors.
   Auto-activate on these keywords: TradeUP, tigeropen, US stock, US option, stock quote, option chain, K-line, depth, place_order, limit order, market order, stop order, fractional share, outside_rth, overnight order, paper trading, prime account, position, asset, scanner, market scanner, real-time push, subscribe quote, subscribe option, subscribe asset, MCP, CLI, AAPL, TSLA, SPY, QQQ.
 license: Apache-2.0
-compatibility: Requires Python 3.4+, pip, and a TradeUP developer account
+compatibility: Requires Python 3.8+, pip, and a TradeUP developer account
 metadata:
   author: tigerbrokers
-  version: "3.5.6"
+  version: "3.7.0"
   language: en_US
   openclaw:
     requires:
@@ -30,7 +30,7 @@ metadata:
 - Docs: <https://docs.tradeup.com/>
 - Developer Platform: <https://developer.tradeup.com/>
 - GitHub: <https://github.com/tigerfintech/openapi-python-sdk>
-- Install: `pip install tigeropen` | Python 3.4 - 3.14
+- Install: `pip install tigeropen` | Python 3.8 - 3.14
 
 ## Scope
 

@@ -15,7 +15,7 @@ import com.tigerbrokers.stock.openapi.client.socket.ApiComposeCallback;
 ClientConfig cfg = ClientConfig.DEFAULT_CONFIG;
 cfg.configFilePath = "/Users/demo/props/";
 
-ApiAuthentication auth = ApiAuthentication.build(cfg.tigerId, cfg.privateKey);
+ApiAuthentication auth = ApiAuthentication.build(cfg);
 ApiComposeCallback callback = new MyComposeCallback();
 
 WebSocketClient ws = WebSocketClient.getInstance()
@@ -36,43 +36,41 @@ import com.tigerbrokers.stock.openapi.client.struct.enums.Subject;
 import java.util.Arrays;
 
 // Stock quotes
-ws.subscribe(Subject.Quote, Arrays.asList("AAPL", "TSLA", "SPY"));
-// QuoteBBO (best bid / offer)
-ws.subscribe(Subject.QuoteBBO, Arrays.asList("AAPL"));
+ws.subscribeQuote(new HashSet<>(Arrays.asList("AAPL", "TSLA", "SPY")));
+// QuoteBBOData (best bid / offer)
+ws.subscribeQuote(new HashSet<>(Arrays.asList("AAPL")));
 // Level-2 depth (requires usStockQuoteLv2Totalview)
-ws.subscribe(Subject.QuoteDepth, Arrays.asList("AAPL"));
+ws.subscribeDepthQuote(new HashSet<>(Arrays.asList("AAPL")));
 // Trade ticks
-ws.subscribe(Subject.TradeTick, Arrays.asList("AAPL"));
+ws.subscribeTradeTick(new HashSet<>(Arrays.asList("AAPL")));
 
 // Minute K-line — Java SDK only
-ws.subscribe(Subject.Kline, Arrays.asList("AAPL"));
+ws.subscribeKline(new HashSet<>(Arrays.asList("AAPL")));
 
 // Option quotes (use OCC identifier)
-ws.subscribe(Subject.Quote, Arrays.asList("AAPL  250829C00150000"));
+ws.subscribeQuote(new HashSet<>(Arrays.asList("AAPL  250829C00150000")));
 
 // Top movers — stocks
-ws.subscribeStockTop("US", Arrays.asList(
-    com.tigerbrokers.stock.openapi.client.struct.enums.StockRankingIndicator.ChangeRate,
-    com.tigerbrokers.stock.openapi.client.struct.enums.StockRankingIndicator.Amount));
+ws.subscribeStockTop(Market.US, new HashSet<>(Arrays.asList(
+    StockRankingIndicator.ChangeRate, StockRankingIndicator.Amount)));
 // Top movers — options
-ws.subscribeOptionTop("US", Arrays.asList(
-    com.tigerbrokers.stock.openapi.client.struct.enums.OptionRankingIndicator.Volume,
-    com.tigerbrokers.stock.openapi.client.struct.enums.OptionRankingIndicator.OpenInt));
+ws.subscribeOptionTop(Market.US, new HashSet<>(Arrays.asList(
+    OptionRankingIndicator.Volume, OptionRankingIndicator.OpenInt)));
 
 // Account events (no symbol list needed — bound to authenticated account)
-ws.subscribe(Subject.OrderStatus, null);
-ws.subscribe(Subject.Position, null);
-ws.subscribe(Subject.Asset, null);
-ws.subscribe(Subject.TradeTransaction, null);
+ws.subscribe(Subject.OrderStatus);
+ws.subscribe(Subject.Position);
+ws.subscribe(Subject.Asset);
+ws.subscribe(Subject.OrderTransaction);
 ```
 
-`Subject` values: `Quote`, `QuoteBBO`, `QuoteDepth`, `TradeTick`, `Kline`, `OrderStatus`, `Position`, `Asset`, `TradeTransaction`, `StockTop`, `OptionTop`.
+`Subject` values: `Quote`, `QuoteBBOData`, `QuoteDepthData`, `TradeTick`, `Kline`, `OrderStatus`, `Position`, `Asset`, `TradeTransaction`, `StockTop`, `OptionTop`.
 
 ### Unsubscribe / Cancel
 
 ```java
-ws.cancelSubscribe(Subject.Quote, Arrays.asList("AAPL"));
-ws.cancelSubscribe(Subject.OrderStatus, null);
+ws.cancelSubscribeQuote(new HashSet<>(Arrays.asList("AAPL")));
+ws.cancelSubscribe(Subject.OrderStatus);
 ```
 
 ---
@@ -88,54 +86,46 @@ import com.tigerbrokers.stock.openapi.client.socket.data.pb.*;
 public class MyComposeCallback implements ApiComposeCallback {
 
     // Connection lifecycle
+    // ---- Connection lifecycle ----
     @Override public void connectionAck()                  { System.out.println("Connected"); }
     @Override public void connectionAck(int serverSendInterval, int serverReceiveInterval) { }
     @Override public void connectionClosed()               { System.out.println("Disconnected"); }
+    @Override public void connectionKickout(int errorCode, String errorMsg) { }
+    @Override public void hearBeat(String heartBeatContent) { }
+    @Override public void serverHeartBeatTimeOut(String channelId) { }
+
+    // ---- Errors ----
     @Override public void error(String errorMsg)           { System.err.println("Error: " + errorMsg); }
-    @Override public void hearBeat(String heartBeatContent){ }
-    @Override public void serverHeartBeatTimeOut(String channelIdAsLongText) { }
+    @Override public void error(int id, int errorCode, String errorMsg) { }
 
-    // Subscription confirmations
-    @Override public void subscribeEnd(Response frame) { }
-    @Override public void cancelSubscribeEnd(Response frame) { }
-    @Override public void getSubscribedSymbolEndWithError(String errorMsg) { }
-    @Override public void getSubscribedSymbolEnd(SocketCommon.SubscribedSymbol frame) { }
+    // ---- Subscription confirmations ----
+    @Override public void subscribeEnd(int id, String subject, String result) { }
+    @Override public void cancelSubscribeEnd(int id, String subject, String result) { }
+    @Override public void getSubscribedSymbolEnd(SubscribedSymbol subscribedSymbol) { }
 
-    // Stock quote / BBO / depth / tick / k-line
-    @Override public void quoteChange(QuoteBasicData.QuoteBasic frame) {
-        System.out.println(frame.getSymbol() + " price=" + frame.getLatestPrice());
+    // ---- Quote pushes ----
+    @Override public void quoteChange(QuoteBasicData data) {
+        System.out.println(data.getSymbol() + " price=" + data.getLatestPrice());
     }
-    @Override public void quoteBBOChange(QuoteBBOData.QuoteBBO frame) {
-        System.out.println(frame.getSymbol() + " bid=" + frame.getBidPrice() + " ask=" + frame.getAskPrice());
-    }
-    @Override public void quoteDepthChange(QuoteDepthData.QuoteDepth frame) { }
-    @Override public void quoteTradeTickChange(TradeTickData.TradeTick frame) { }
-    @Override public void quoteKlineChange(KlineData.Kline frame) {
-        System.out.println(frame.getSymbol() + " O=" + frame.getOpen()
-            + " H=" + frame.getHigh() + " L=" + frame.getLow() + " C=" + frame.getClose());
-    }
+    @Override public void quoteAskBidChange(QuoteBBOData data) { }
+    @Override public void optionChange(QuoteBasicData data) { }
+    @Override public void optionAskBidChange(QuoteBBOData data) { }
+    @Override public void futureChange(QuoteBasicData data) { }
+    @Override public void futureAskBidChange(QuoteBBOData data) { }
+    @Override public void ccChange(QuoteBasicData data) { }
+    @Override public void ccAskBidChange(QuoteBBOData data) { }
+    @Override public void depthQuoteChange(QuoteDepthData data) { }
+    @Override public void klineChange(KlineData data) { }
+    @Override public void tradeTickChange(TradeTick data) { }
+    @Override public void fullTickChange(TickData data) { }
+    @Override public void stockTopPush(StockTopData data) { }
+    @Override public void optionTopPush(OptionTopData data) { }
 
-    // Account events
-    @Override public void orderStatusChange(OrderStatusData.OrderStatusEvent frame) {
-        System.out.println("Order " + frame.getId() + " status=" + frame.getStatus()
-            + " filled=" + frame.getFilledQuantity());
-    }
-    @Override public void positionChange(PositionData.PositionEvent frame) {
-        System.out.println("Position " + frame.getSymbol() + " qty=" + frame.getPosition()
-            + " pnl=" + frame.getUnrealizedPnl());
-    }
-    @Override public void assetChange(AssetData.AssetEvent frame) {
-        System.out.println("Asset net=" + frame.getNetLiquidation()
-            + " avail=" + frame.getCashAvailableForTrade());
-    }
-    @Override public void tradeTransactionChange(TradeTransactionData.TradeTransaction frame) {
-        System.out.println("Tx order=" + frame.getOrderId()
-            + " filled " + frame.getFilledQuantity() + " @ " + frame.getFilledPrice());
-    }
-
-    // Top movers
-    @Override public void stockTopPushData(StockTopData.StockTopEvent frame) { }
-    @Override public void optionTopPushData(OptionTopData.OptionTopEvent frame) { }
+    // ---- Account pushes ----
+    @Override public void orderStatusChange(OrderStatusData data) { }
+    @Override public void orderTransactionChange(OrderTransactionData data) { }
+    @Override public void positionChange(PositionData data) { }
+    @Override public void assetChange(AssetData data) { }
 }
 ```
 
@@ -148,7 +138,7 @@ Use `ApiComposeCallbackAdapter` (a no-op base class) and override only the callb
 The Java SDK exposes a per-minute K-line stream that the Python SDK does not.
 
 ```java
-ws.subscribe(Subject.Kline, Arrays.asList("AAPL", "TSLA"));
+ws.subscribeKline(new HashSet<>(Arrays.asList("AAPL", "TSLA")));
 
 // Receive frames in MyComposeCallback.quoteKlineChange:
 // frame.getSymbol(), frame.getOpen(), frame.getHigh(), frame.getLow(),
@@ -163,14 +153,24 @@ Useful for chart-driven strategies that need 1-minute bars without polling `Quot
 
 `WebSocketClient` auto-reconnects after a network drop. **Subscriptions are not auto-restored.** Re-subscribe in `connectionAck()`:
 
+Verified against the SDK: `WebSocketClient` records subscriptions in an internal
+`subscribeList` but never replays them after a reconnect, so re-subscribing in
+`connectionAck()` is required (unlike the Go/Rust/TypeScript SDKs, which do
+auto-restore).
+
 ```java
-@Override
-public void connectionAck() {
-    System.out.println("(Re)connected; resubscribing...");
-    ws.subscribe(Subject.Quote, Arrays.asList("AAPL", "TSLA"));
-    ws.subscribe(Subject.OrderStatus, null);
-    ws.subscribe(Subject.Position, null);
-    ws.subscribe(Subject.Asset, null);
+// Inside your ApiComposeCallback implementation, with the client as a field:
+class MyCallback extends DefaultApiComposeCallback {
+    private final WebSocketClient ws = WebSocketClient.getInstance();
+
+    @Override
+    public void connectionAck() {
+        System.out.println("(Re)connected; resubscribing...");
+        ws.subscribeQuote(new HashSet<>(Arrays.asList("AAPL", "TSLA")));
+        ws.subscribe(Subject.OrderStatus);
+        ws.subscribe(Subject.Position);
+        ws.subscribe(Subject.Asset);
+    }
 }
 ```
 

@@ -97,7 +97,8 @@ contract = trade_client.get_contract(
 )
 
 # Multiple stock contracts in one call
-contracts = trade_client.get_contracts(symbols=['AAPL', 'TSLA', 'SPY'], sec_type='STK')
+# The keyword is `symbol` (singular) even for multiple contracts
+contracts = trade_client.get_contracts(symbol=['AAPL', 'TSLA', 'SPY'], sec_type='STK')
 ```
 
 ### `Contract` Attributes

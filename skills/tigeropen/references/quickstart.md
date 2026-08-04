@@ -7,7 +7,7 @@ The TradeUP OpenAPI Python SDK (`tigeropen`) provides trading and market data AP
 - Docs: <https://tradeupopenapi.readme.io/>
 - Developer Platform: <https://developer.tradeup.com/>
 - GitHub: <https://github.com/tigerfintech/openapi-python-sdk>
-- SDK Version: 3.5.6 | Python: 3.4 - 3.14
+- SDK Version: 3.7.0 | Python: 3.4 - 3.14
 
 ### Supported Markets and Products
 
@@ -190,7 +190,7 @@ client_config.account = 'your_paper_account'  # 17-digit paper account
 # Paper Trading supports U.S. stocks and options.
 ```
 
-> `sandbox_debug` is deprecated and must not be used. The SDK auto-detects paper accounts by account number.
+> No extra flag is needed for paper accounts; the SDK detects them from the account number.
 
 ## Complete Quickstart Example
 
@@ -548,6 +548,5 @@ sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
 - Create `QuoteClient` once at module scope and reuse it.
 - Quote permissions are purchased separately from the app.
 - Trading commissions follow the TradeUP app pricing. There is no extra OpenAPI fee.
-- `sandbox_debug` is deprecated.
 - Official docs: <https://tradeupopenapi.readme.io/>
 - Support: <service@tradeup.com>

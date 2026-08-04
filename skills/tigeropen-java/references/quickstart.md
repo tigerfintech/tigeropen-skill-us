@@ -7,7 +7,7 @@ The TradeUP OpenAPI Java SDK provides trading and market data APIs for the U.S. 
 - Docs: <https://tradeupopenapi.readme.io/>
 - Developer Platform: <https://developer.tradeup.com/>
 - GitHub: <https://github.com/tigerbrokers/openapi-java-sdk>
-- SDK Version: 2.4.3 | Java: JDK 1.7+ (64-bit), 1.8+ recommended
+- SDK Version: 2.4.3 | Java: JDK 1.7+ (64-bit); JDK 1.8+ recommended
 
 ### Supported Markets and Products
 
@@ -134,12 +134,12 @@ public class TradeUpClient {
 
 ```java
 import com.tigerbrokers.stock.openapi.client.util.builder.AccountParamBuilder;
-import com.tigerbrokers.stock.openapi.client.util.FileUtil;
+import com.tigerbrokers.stock.openapi.client.util.ConfigFileUtil;
 
 ClientConfig clientConfig = ClientConfig.DEFAULT_CONFIG;
 clientConfig.tigerId = "your_tiger_id";
 clientConfig.defaultAccount = "your_account";
-clientConfig.privateKey = FileUtil.readPrivateKey("/path/to/rsa_private_key_pkcs8.pem");
+clientConfig.privateKey = ConfigFileUtil.readPrivateKey("/path/to/rsa_private_key_pkcs8.pem");
 clientConfig.license = License.TBUS;
 // clientConfig.secretKey = "xxx"; // institutional users only
 
@@ -198,10 +198,10 @@ public class TradeUpQuickstart {
 
         // 3. Daily K-line for AAPL
         QuoteKlineResponse klines = client.execute(
+            // (symbols, KType, beginDate, endDate) — there is no
+            // (..., limit, RightOption) overload
             QuoteKlineRequest.newRequest(
-                Arrays.asList("AAPL"), KType.day, "2025-06-01", "2025-06-30",
-                30, RightOption.br
-            )
+                Arrays.asList("AAPL"), KType.day, "2026-06-01", "2026-06-30")
         );
         System.out.println("K-lines: " + klines);
     }
@@ -400,9 +400,9 @@ openssl pkcs8 -topk8 -inform PEM -outform DER -nocrypt \
     -in pk1.pem | base64 | tr -d '\n'
 ```
 
-### `FileUtil.readPrivateKey`
+### `ConfigFileUtil.readPrivateKey`
 
-`FileUtil.readPrivateKey("/path/to/rsa_private_key_pkcs8.pem")` reads a PEM file and returns the DER-base64 string ready to assign to `clientConfig.privateKey`.
+`ConfigFileUtil.readPrivateKey("/path/to/rsa_private_key_pkcs8.pem")` reads a PEM file and returns the DER-base64 string ready to assign to `clientConfig.privateKey`.
 
 ### Logging
 

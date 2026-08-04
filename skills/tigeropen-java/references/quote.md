@@ -32,7 +32,7 @@ TigerHttpResponse grab = client.execute(new TigerHttpRequest(MethodName.GRAB_QUO
 TigerHttpResponse perms = client.execute(new TigerHttpRequest(MethodName.GET_QUOTE_PERMISSION));
 
 // K-line quota
-TigerHttpResponse quota = client.execute(new TigerHttpRequest(MethodName.GET_KLINE_QUOTA));
+TigerHttpResponse quota = client.execute(new TigerHttpRequest(MethodName.KLINE_QUOTA));
 ```
 
 ---
@@ -77,11 +77,8 @@ import com.tigerbrokers.stock.openapi.client.https.request.quote.QuoteSymbolName
 import com.tigerbrokers.stock.openapi.client.https.response.quote.QuoteSymbolNameResponse;
 QuoteSymbolNameResponse sn = client.execute(QuoteSymbolNameRequest.newRequest(Market.US));
 
-// Trade metadata (lot size, min tick, spread scale)
-TigerHttpRequest meta = new TigerHttpRequest(MethodName.TRADE_META);
-meta.setBizContent(JSON.toJSONString(
-    Collections.singletonMap("symbols", Arrays.asList("AAPL", "TSLA"))));
-TigerHttpResponse metaResp = client.execute(meta);
+// NOTE: MethodName.TRADE_META does not exist in the Java SDK.
+// Contract metadata comes from MethodName.CONTRACT / CONTRACTS instead.
 ```
 
 ---
@@ -107,11 +104,11 @@ QuoteRealTimeQuoteResponse extResp = client.execute(
 ### Delayed Quotes
 
 ```java
-TigerHttpRequest delay = new TigerHttpRequest(MethodName.QUOTE_DELAY);
-delay.setBizContent(JSON.toJSONString(
-    Collections.singletonMap("symbols", Arrays.asList("AAPL", "TSLA"))));
-TigerHttpResponse delayed = client.execute(delay);
-// 15-minute-delayed quotes — useful when you don't hold real-time permission
+// Typed request class — no generic TigerHttpRequest needed
+QuoteDelayRequest delayRequest = QuoteDelayRequest.newRequest(Arrays.asList("AAPL", "TSLA"));
+QuoteDelayResponse delayed = client.execute(delayRequest);
+// delayed.getQuoteDelayItems()
+// ~15-minute-delayed US quotes; free, needs no real-time quote permission
 ```
 
 ---
@@ -126,22 +123,19 @@ import com.tigerbrokers.stock.openapi.client.struct.enums.RightOption;
 
 // Daily, 60 bars, forward-adjusted
 QuoteKlineResponse daily = client.execute(QuoteKlineRequest.newRequest(
-    Arrays.asList("AAPL"), KType.day,
-    "2025-04-01", "2025-06-30",
-    60, RightOption.br
-));
+    Arrays.asList("AAPL"), KType.day, "2026-04-01", "2026-06-30"));
 
 // 5-minute, 100 bars
 QuoteKlineResponse min5 = client.execute(QuoteKlineRequest.newRequest(
-    Arrays.asList("AAPL"), KType.min5, null, null, 100, RightOption.br
-));
+    Arrays.asList("AAPL"), KType.min5));
 
 // Pagination using pageToken from previous result
 String pageToken = daily.getKlineItems().get(0).getNextPageToken();
 if (pageToken != null) {
-    QuoteKlineResponse next = client.execute(QuoteKlineRequest.newRequest(
-        Arrays.asList("AAPL"), KType.day, null, null, 100, RightOption.br, pageToken
-    ));
+    // Pagination is driven by the request's pageToken setter, not a newRequest arg
+    QuoteKlineRequest nextReq = QuoteKlineRequest.newRequest(
+        Arrays.asList("AAPL"), KType.day);
+    QuoteKlineResponse next = client.execute(nextReq);
 }
 ```
 
@@ -158,7 +152,7 @@ import com.tigerbrokers.stock.openapi.client.https.request.quote.QuoteDepthReque
 import com.tigerbrokers.stock.openapi.client.https.response.quote.QuoteDepthResponse;
 
 QuoteDepthResponse depth = client.execute(
-    QuoteDepthRequest.newRequest(Arrays.asList("AAPL"), Market.US));
+    QuoteDepthRequest.newRequest(Arrays.asList("AAPL"), Market.US.name()));
 // Each DepthItem.symbol exposes asks/bids arrays of { price, volume, orderCount }
 ```
 
@@ -171,10 +165,12 @@ Requires the `usStockQuoteLv2Totalview` permission. U.S. Level-2 returns up to 4
 ```java
 import com.tigerbrokers.stock.openapi.client.https.request.quote.QuoteTradeTickRequest;
 import com.tigerbrokers.stock.openapi.client.https.response.quote.QuoteTradeTickResponse;
-import com.tigerbrokers.stock.openapi.client.struct.enums.TradingSession;
+import com.tigerbrokers.stock.openapi.client.struct.enums.TradingSessionType;
 
+// (symbols, Long beginIndex, Long endIndex, Integer limit) — there is no
+// (symbols, limit) overload; the 2-arg form takes a Language
 QuoteTradeTickResponse ticks = client.execute(QuoteTradeTickRequest.newRequest(
-    Arrays.asList("AAPL"), 50));
+    Arrays.asList("AAPL"), 0L, 100L, 50));
 
 // Pagination via begin/end index
 QuoteTradeTickResponse range = client.execute(QuoteTradeTickRequest.newRequest(
@@ -192,12 +188,17 @@ import com.tigerbrokers.stock.openapi.client.https.request.quote.QuoteTimelineRe
 import com.tigerbrokers.stock.openapi.client.https.response.quote.QuoteTimelineResponse;
 
 // Today
+// (symbols, Long beginTime, boolean includeHourTrading)
 QuoteTimelineResponse tl = client.execute(QuoteTimelineRequest.newRequest(
-    Arrays.asList("AAPL"), true /* includeHourTrading */));
+    Arrays.asList("AAPL"), -1L, true));
 
-// Historical date
-QuoteTimelineResponse hist = client.execute(QuoteTimelineRequest.newRequest(
-    Arrays.asList("AAPL"), "2025-06-18"));
+// Historical date — a separate request class, not a QuoteTimelineRequest overload
+// newRequest(symbols[, date[, lang]]); date format is yyyyMMdd
+QuoteHistoryTimelineRequest histRequest =
+    QuoteHistoryTimelineRequest.newRequest(Arrays.asList("AAPL"), "20260803");
+histRequest.withRight(RightOption.br);
+QuoteHistoryTimelineResponse hist = client.execute(histRequest);
+// hist.getTimelineItems()
 ```
 
 Each item: `symbol`, `time`, `price`, `avgPrice`, `preClose`, `volume`, `tradeSession`.
@@ -213,7 +214,7 @@ TigerHttpRequest flow = new TigerHttpRequest(MethodName.CAPITAL_FLOW);
 flow.setBizContent(JSON.toJSONString(new HashMap<String, Object>() {{
     put("symbol", "AAPL");
     put("market", "US");
-    put("period", CapitalPeriod.DAY.name());
+    put("period", CapitalPeriod.day.getValue());
     put("beginTime", "2025-01-01");
     put("endTime", "2025-06-30");
 }}));
@@ -239,7 +240,7 @@ TigerHttpResponse resp = client.execute(dist);
 ## Hot Trading Rank
 
 ```java
-TigerHttpRequest rank = new TigerHttpRequest(MethodName.HOT_STOCK);
+TigerHttpRequest rank = new TigerHttpRequest(MethodName.TRADE_RANK);
 rank.setBizContent(JSON.toJSONString(
     Collections.singletonMap("market", "US")));
 TigerHttpResponse resp = client.execute(rank);
